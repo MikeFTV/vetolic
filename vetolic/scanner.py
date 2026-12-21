@@ -3,6 +3,7 @@
 import fnmatch
 import json
 import os
+import codecs
 import re
 from collections import namedtuple
 
@@ -20,9 +21,12 @@ Package = namedtuple("Package", "name version files declared")
 def _read(path):
     try:
         with open(path, "rb") as fh:
-            return fh.read(MAX_BYTES).decode("utf-8", "replace")
+            data = fh.read(MAX_BYTES)
     except OSError:
         return None
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", "replace")
+    return data.decode("utf-8", "replace")
 
 
 def _line_of(text, pos):
@@ -111,12 +115,32 @@ def _dist_info(d):
         elif m:
             version = m.group(1).strip()
     declared = [m.group(1).strip() for m in
-                re.finditer(r"^License-Expression:[ \t]*(.+)$", head, re.M)]
+                re.finditer(r"^(?:License-Expression|License):[ \t]*(.+)$", head, re.M)]
     files = [meta] + _license_files(d)
     for base, dirs, _ in os.walk(os.path.join(d, "licenses")):
         dirs.sort()
         files += _license_files(base)
     return Package(name, version or None, files, declared)
+
+
+def _is_npm_package_dir(parts):
+    """True for node_modules/<pkg> and node_modules/@scope/<pkg>, not deeper."""
+    if "node_modules" not in parts:
+        return False
+    i = len(parts) - 1 - parts[::-1].index("node_modules")
+    tail = parts[i + 1:]
+    return len(tail) == 1 or (len(tail) == 2 and tail[0].startswith("@"))
+
+
+def _metadata_header(text):
+    """Keep only the License* fields of a METADATA header (line numbers kept)."""
+    head = text.split("\n\n", 1)[0]
+    keep, out = False, []
+    for line in head.split("\n"):
+        if line[:1] not in ("", " ", "\t"):
+            keep = line.startswith("License")
+        out.append(line if keep else "")
+    return "\n".join(out)
 
 
 def _ignored(name, patterns):
@@ -139,7 +163,7 @@ def iter_packages(root):
             if pkg:
                 yield pkg
             dirs[:] = []
-        elif "node_modules" in parts[:-1] and os.path.isfile(
+        elif _is_npm_package_dir(parts) and os.path.isfile(
                 os.path.join(base, "package.json")):
             yield _npm_package(base, rel_name.split("node_modules/")[-1])
         elif "vendor" in parts[:-1] and "node_modules" not in parts \
@@ -174,7 +198,7 @@ def scan(root, ignore=()):
             if path.endswith(("METADATA", "package.json")):
                 manifest = (rel, text)
                 # Manifests: only the header and the declared license count.
-                text = "" if path.endswith("package.json") else text.split("\n\n", 1)[0]
+                text = "" if path.endswith("package.json") else _metadata_header(text)
             add(scan_text(text, rel, pkg.name, pkg.version))
             for m in re.finditer(r"SPDX-License-Identifier:[ \t]*([^\n*]+)", text):
                 add(scan_declared(m.group(1).strip(), rel,

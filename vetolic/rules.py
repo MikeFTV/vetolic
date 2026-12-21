@@ -45,7 +45,6 @@ EXCLUSION = (
     r"|(?:is|are|shall\s+be)\s+not\s+(?:granted|licensed|permitted|authori[sz]ed)"
     r"|all\s+rights\s+(?:are\s+)?reserved\s+against"
     r"|(?:is|are)\s+(?:prohibited|forbidden|banned|excluded)"
-    r"|(?:may|must|shall)\s+not\s+(?:use|access|copy)"
 )
 
 
@@ -154,7 +153,8 @@ KNOWN_SPDX = frozenset(
     for x in """
 0BSD AGPL-3.0 AGPL-3.0-only AGPL-3.0-or-later Apache-1.1 Apache-2.0 Artistic-2.0
 BlueOak-1.0.0 BSD-1-Clause BSD-2-Clause BSD-3-Clause BSD-4-Clause BSL-1.0
-CC-BY-3.0 CC-BY-4.0 CC-BY-SA-4.0 CC0-1.0 CDDL-1.0 EPL-1.0 EPL-2.0 EUPL-1.2
+BSD-2-Clause-Patent CC-BY-3.0 CC-BY-4.0 CC-BY-NC-4.0 CC-BY-NC-SA-4.0
+CC-BY-SA-4.0 CC0-1.0 CDDL-1.0 EPL-1.0 EPL-2.0 EUPL-1.2
 GPL-2.0 GPL-2.0-only GPL-2.0-or-later GPL-3.0 GPL-3.0-only GPL-3.0-or-later
 ISC LGPL-2.1 LGPL-2.1-only LGPL-2.1-or-later LGPL-3.0 LGPL-3.0-only
 LGPL-3.0-or-later MIT MIT-0 MPL-1.1 MPL-2.0 NCSA OFL-1.1 PSF-2.0 Python-2.0
@@ -162,12 +162,14 @@ Unicode-3.0 Unicode-DFS-2016 Unlicense WTFPL Zlib ZPL-2.1
 """.split()
 )
 
-_SPDX_SPLIT = re.compile(r"\s+(?:AND|OR|WITH)\s+|[()]", re.IGNORECASE)
+_SPDX_SPLIT = re.compile(r"\s+(?:AND|OR)\s+|[()]", re.IGNORECASE)
+_WITH_EXCEPTION = re.compile(r"\s+WITH\s+[^\s()]+", re.IGNORECASE)
 
 
 def unknown_spdx_ids(expression):
     """Return the ids of a declared license expression that are not known."""
     out = []
+    expression = _WITH_EXCEPTION.sub("", expression)  # exception ids are not checked
     for token in _SPDX_SPLIT.split(expression):
         token = token.strip().rstrip("+")
         if not token:

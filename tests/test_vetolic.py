@@ -224,6 +224,64 @@ class CliTests(unittest.TestCase):
         self.assertIn("bad", out)
 
 
+class RegressionTests(unittest.TestCase):
+    def setUp(self):
+        self.p = Project(self)
+
+    def test_apache_header_naming_deepmind_is_not_excluded(self):
+        text = ('Copyright 2023 DeepMind Technologies Limited. Licensed under the Apache '
+                'License, Version 2.0 (the "License"); you may not use this file except '
+                'in compliance with the License.')
+        found = scanner.scan_text(text, "LICENSE", "p", "1")
+        self.assertEqual([f for f in found if f.severity in ("high", "medium")], [])
+
+    def test_must_not_use_perplexity_is_not_excluded(self):
+        found = scanner.scan_text("You must not use the Perplexity name.", "LICENSE", "p", "1")
+        self.assertEqual([f for f in found if f.severity in ("high", "medium")], [])
+
+    def test_summary_is_not_scanned(self):
+        self.p.write("lib/x-1.0.dist-info/METADATA",
+                     "Metadata-Version: 2.1\nName: x\nVersion: 1.0\n"
+                     "Summary: Fast training on GPUs\n\n")
+        scanned, findings = scanner.scan(self.p.root)
+        self.assertEqual(scanned, 1)
+        self.assertEqual(findings, [])
+
+    def test_license_header_field_is_read(self):
+        self.p.write("lib/x-1.0.dist-info/METADATA",
+                     "Metadata-Version: 2.1\nName: x\nVersion: 1.0\n"
+                     "License: LicenseRef-MITNC-1.0\n\nBody.\n")
+        scanned, findings = scanner.scan(self.p.root)
+        self.assertIn("LICENSEREF-MITNC", {f.rule for f in findings})
+        self.assertEqual(scanned, 1)
+
+    def test_nested_package_json_is_not_a_package(self):
+        self.p.write("node_modules/a/package.json", '{"name": "a", "version": "1"}')
+        self.p.write("node_modules/a/lib/package.json", '{"name": "b", "version": "1"}')
+        self.p.write("node_modules/@s/c/package.json", '{"name": "@s/c", "version": "1"}')
+        scanned, _ = scanner.scan(self.p.root)
+        self.assertEqual(scanned, 2)
+
+    def test_with_exception_id_is_not_checked(self):
+        self.assertEqual(R.unknown_spdx_ids("GPL-2.0-only WITH Classpath-exception-2.0"), [])
+        self.assertEqual(R.unknown_spdx_ids("LicenseRef-Acme WITH Foo"), ["LicenseRef-Acme"])
+
+    def test_added_spdx_ids_are_known(self):
+        for ident in ("BSD-2-Clause-Patent", "CC-BY-NC-4.0", "CC-BY-NC-SA-4.0",
+                      "CC-BY-SA-4.0", "CC0-1.0", "Unlicense", "0BSD", "Zlib",
+                      "BSL-1.0", "MPL-2.0", "LGPL-2.1-only", "LGPL-2.1-or-later",
+                      "LGPL-3.0-only", "LGPL-3.0-or-later"):
+            with self.subTest(ident):
+                self.assertEqual(R.unknown_spdx_ids(ident), [])
+
+    def test_utf16_bom_file_is_decoded(self):
+        path = os.path.join(self.p.root, "LICENSE")
+        with open(path, "wb") as fh:
+            fh.write(F.VENDOR_OPENAI.encode("utf-16"))
+        self.assertEqual(scanner._read(path), F.VENDOR_OPENAI)
+        self.assertIn("AI-VENDOR-EXCLUSION", rules_of(scanner._read(path)))
+
+
 class DemoProjectTests(unittest.TestCase):
     def test_demo_project(self):
         demo = os.path.join(os.path.dirname(__file__), "..", "examples", "demo-project")

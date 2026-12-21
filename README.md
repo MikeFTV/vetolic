@@ -2,10 +2,6 @@
 
 vetolic scans a project and its installed dependencies for license clauses that ban AI companies or AI training, so you find them before you ship.
 
-![vetolic running on the demo project](docs/demo.gif)
-
-![vetolic output on the demo project](docs/capture.png)
-
 ## The problem
 
 On 19 December 2026 the repository [the-shop/mitnc](https://github.com/the-shop/mitnc) published a license called "MIT + NO CLAUDE License", with the identifier `LicenseRef-MITNC-1.0`. It reads like MIT, with one addition. Section 2, "NO CLAUDE EXCLUSION", names an excluded party: "Anthropic, PBC, its successors and assigns, and any entity that controls, is controlled by, or is under common control with Anthropic, PBC". It says that "All rights are reserved against any Excluded Party with respect to accessing, copying, crawling, scraping, indexing, ingesting, training on, ..." and that "No license, permission, or right of any kind under copyright, patent, or otherwise is granted to any Excluded Party." It also declares an opt-out of text and data mining under Article 4(3) of the EU directive 2019/790.
@@ -13,6 +9,10 @@ On 19 December 2026 the repository [the-shop/mitnc](https://github.com/the-shop/
 GitHub shows this license as `NOASSERTION`. Most license checkers work the same way: they read the SPDX identifier in `package.json` or in the package metadata and compare it with a list of known licenses. A custom id is either skipped or reported as "unknown", and nobody reads the text behind it. A dependency can therefore ban a whole company, or ban AI training, while your report says "MIT".
 
 vetolic reads the text. It looks at the license files themselves and applies a small table of regular expressions to them.
+
+![vetolic running on the demo project](docs/demo.gif)
+
+![vetolic output on the demo project](docs/capture.png)
 
 ## Install
 
@@ -60,11 +60,14 @@ LOW      plimbus@0.4.2            RAIL-ATTACHMENT-A
 LOW      plimbus@0.4.2            SPDX-UNKNOWN
          at lib/python3.12/site-packages/plimbus-0.4.2.dist-info/METADATA:5
          > LicenseRef-Plimbus-RAIL
+LOW      wobblefrost@2.1.0        SPDX-UNKNOWN
+         at lib/python3.12/site-packages/wobblefrost-2.1.0.dist-info/METADATA:5
+         > Wobblefrost License
 LOW      zorblax-ui@3.0.1         LICENSEREF-MITNC
          at node_modules/zorblax-ui/package.json:4
          > LicenseRef-MITNC-1.0
 
-Scanned 8 packages, flagged 4 (3 high, 3 medium, 3 low findings).
+Scanned 8 packages, flagged 4 (3 high, 3 medium, 4 low findings).
 ```
 
 How to read it:
@@ -104,7 +107,7 @@ The exit code was 1 because a high finding is left. Use `--json` to get the same
 | `--min-severity low\|medium\|high` | Hide findings below this level. Default: `low` |
 | `--ignore PKG` | Skip a package by name. Wildcards work (`--ignore "@scope/*"`). Repeat the option for several packages |
 | `--fail-on high\|medium\|low\|never` | Exit with code 1 if a shown finding reaches this level. Default: `high` |
-| `--color auto\|always\|never` | The table is in color on a terminal. `NO_COLOR` turns it off |
+| `--color auto\|always\|never` | The table is in color on a terminal. `NO_COLOR` turns the color off in `auto` mode (the default) |
 
 Exit codes: 0 when nothing reaches the `--fail-on` level, 1 when something does, 2 for a usage error such as a missing directory.
 
