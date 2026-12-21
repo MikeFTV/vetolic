@@ -1,0 +1,6 @@
+{
+  "name": "demo-app",
+  "version": "1.0.0",
+  "license": "MIT",
+  "dependencies": {"zorblax-ui": "^3.0.0", "quibbleparse": "^1.2.0", "@fnord/glimmer": "^0.9.0", "frumple-cache": "^2.0.0"}
+}

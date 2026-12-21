@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vetolic"
+version = "0.1.0"
+description = "Find dependency licenses that ban AI companies or AI training."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["license", "ai", "llm", "compliance", "dependencies"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+vetolic = "vetolic.cli:main"
+
+[tool.setuptools]
+packages = ["vetolic"]
