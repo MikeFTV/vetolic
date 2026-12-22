@@ -33,6 +33,18 @@ class RuleTests(unittest.TestCase):
         self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_PASSIVE))
         self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_PASSIVE_USE))
 
+    def test_training_passive_needs_a_model_and_one_clause(self):
+        for text in ("Training of models on the Software is hereby prohibited.",
+                     "Training models is expressly and strictly prohibited.",
+                     "Training of machine learning models is prohibited.",
+                     "Use of the work to train models is not permitted."):
+            self.assertIn("AI-TRAINING-BAN", rules_of(text), text)
+        for text in ("Training data may be shared; redistribution of the Software is prohibited.",
+                     "Training wheels are fine, but modification is not permitted.",
+                     "Training of machine learning models is permitted.",
+                     "Training of models is not prohibited."):
+            self.assertNotIn("AI-TRAINING-BAN", rules_of(text), text)
+
     def test_training_allowed_is_not_a_ban(self):
         self.assertNotIn("AI-TRAINING-BAN", rules_of(F.TRAINING_ALLOWED))
         self.assertNotIn("AI-TRAINING-BAN", rules_of(F.TRAINING_NOT_PROHIBITED))
