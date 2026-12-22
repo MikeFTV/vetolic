@@ -29,6 +29,14 @@ class RuleTests(unittest.TestCase):
         self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_BAN))
         self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_WRAPPED))
 
+    def test_training_ban_passive_form(self):
+        self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_PASSIVE))
+        self.assertIn("AI-TRAINING-BAN", rules_of(F.TRAINING_PASSIVE_USE))
+
+    def test_training_allowed_is_not_a_ban(self):
+        self.assertNotIn("AI-TRAINING-BAN", rules_of(F.TRAINING_ALLOWED))
+        self.assertNotIn("AI-TRAINING-BAN", rules_of(F.TRAINING_NOT_PROHIBITED))
+
     def test_training_mention_is_medium_and_superseded_by_ban(self):
         found = scanner.scan_text(F.TRAINING_MENTION, "L", "p", None)
         self.assertEqual([(f.rule, f.severity) for f in found],

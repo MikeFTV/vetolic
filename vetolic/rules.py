@@ -80,6 +80,7 @@ RULES = (
         _c(
             r"\bnot\s+(?:be\s+)?(?:used?|utili[sz]ed?)\b[^.]{0,80}?\btrain(?:ing)?\b",
             r"\b(?:prohibit|forbid|ban|disallow)\w*\b[^.]{0,80}?\btrain(?:ing)?\b",
+            r"\btrain(?:ing)?\b[^.]{0,80}?\b(?:is|are|be|being)\s+(?:strictly\s+|expressly\s+)?(?:prohibited|forbidden|banned|disallowed|not\s+(?:permitted|allowed))\b",
             r"\bno\s+(?:AI|ML|machine[\s-]+learning)\s+training\b",
         ),
         (),
